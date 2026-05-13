@@ -390,6 +390,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _notification = true;
   bool _biometric = false;
   String _currency = 'VND (₫)';
+  final List<_ManualAssetItem> _manualAssets = [];
+
+  void _showAddAssetDialog() {
+    final nameController = TextEditingController();
+    final valueController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Nhập thủ công tài sản'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Tên tài sản',
+                  hintText: 'Ví dụ: Vàng, Tiết kiệm, Xe máy...',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: valueController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Giá trị (VND)',
+                  hintText: 'Ví dụ: 5000000',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Huỷ'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final name = nameController.text.trim();
+                final amount = int.tryParse(valueController.text.trim());
+
+                if (name.isEmpty || amount == null || amount <= 0) {
+                  return;
+                }
+
+                setState(() {
+                  _manualAssets.add(
+                    _ManualAssetItem(name: name, amount: amount),
+                  );
+                });
+
+                Navigator.pop(context);
+              },
+              child: const Text('Lưu'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -448,6 +509,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Tài sản nhập thủ công',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _showAddAssetDialog,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Thêm'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (_manualAssets.isEmpty)
+                  const Text(
+                    'Chưa có tài sản nào. Nhấn "Thêm" để bắt đầu.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  )
+                else
+                  ..._manualAssets.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final asset = entry.value;
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              asset.name,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            formatVnd(asset.amount),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryBlue,
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _manualAssets.removeAt(index);
+                              });
+                            },
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: AppColors.expenseRed,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           _SettingTileSwitch(
             title: 'Chế độ tối',
             value: _darkMode,
@@ -497,6 +647,13 @@ String formatVnd(int amount) {
   }
 
   return '${amount < 0 ? '-' : ''}${buffer.toString()} ₫';
+}
+
+class _ManualAssetItem {
+  final String name;
+  final int amount;
+
+  const _ManualAssetItem({required this.name, required this.amount});
 }
 
 class _DateHeader extends StatelessWidget {
