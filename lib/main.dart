@@ -37,7 +37,54 @@ class MyFinanceApp extends StatelessWidget {
           centerTitle: false,
         ),
       ),
-      home: const HomeScreen(),
+      home: const MainTabScreen(),
+    );
+  }
+}
+
+class MainTabScreen extends StatefulWidget {
+  const MainTabScreen({super.key});
+
+  @override
+  State<MainTabScreen> createState() => _MainTabScreenState();
+}
+
+class _MainTabScreenState extends State<MainTabScreen> {
+  int _currentIndex = 0;
+
+  final _pages = const [
+    HomeScreen(),
+    TransactionsScreen(),
+    BillsLoansScreen(),
+    SettingsScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _pages[_currentIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) => setState(() => _currentIndex = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            label: 'Trang chủ',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            label: 'Giao dịch',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.request_page_outlined),
+            label: 'Hoá đơn',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            label: 'Cài đặt',
+          ),
+        ],
+      ),
     );
   }
 }
@@ -120,29 +167,12 @@ class HomeScreen extends StatelessWidget {
     ),
   ];
 
-  String _formatVnd(int amount) {
-    final value = amount.abs().toString();
-    final buffer = StringBuffer();
-
-    for (var i = 0; i < value.length; i++) {
-      final reversedIndex = value.length - i;
-      buffer.write(value[i]);
-      if (reversedIndex > 1 && reversedIndex % 3 == 1) {
-        buffer.write('.');
-      }
-    }
-
-    return '${amount < 0 ? '-' : ''}${buffer.toString()} ₫';
-  }
-
   @override
   Widget build(BuildContext context) {
     final totalAssets = _accounts.fold<int>(
       0,
       (sum, account) => sum + account.balance,
     );
-    const monthlyIncome = 28500000;
-    const monthlyExpense = 12650000;
 
     return Scaffold(
       appBar: AppBar(
@@ -156,9 +186,9 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             _SummaryCard(
-              totalAssetsText: _formatVnd(totalAssets),
-              monthlyIncomeText: _formatVnd(monthlyIncome),
-              monthlyExpenseText: _formatVnd(monthlyExpense),
+              totalAssetsText: formatVnd(totalAssets),
+              monthlyIncomeText: formatVnd(28500000),
+              monthlyExpenseText: formatVnd(12650000),
             ),
             const SizedBox(height: 16),
             const _SectionTitle(title: 'Tài khoản'),
@@ -174,7 +204,7 @@ class HomeScreen extends StatelessWidget {
                   return _AccountCard(
                     name: account.name,
                     numberMasked: account.numberMasked,
-                    balanceText: _formatVnd(account.balance),
+                    balanceText: formatVnd(account.balance),
                   );
                 },
               ),
@@ -192,12 +222,444 @@ class HomeScreen extends StatelessWidget {
                 category: item.category,
                 time: item.time,
                 amountText:
-                    '${item.isIncome ? '+' : '-'}${_formatVnd(item.amount)}',
+                    '${item.isIncome ? '+' : '-'}${formatVnd(item.amount)}',
                 isIncome: item.isIncome,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class TransactionsScreen extends StatelessWidget {
+  const TransactionsScreen({super.key});
+
+  static const _items = [
+    TransactionItem(
+      title: 'Siêu thị Co.opmart',
+      category: 'Mua sắm',
+      time: '09:40',
+      amount: 420000,
+      isIncome: false,
+    ),
+    TransactionItem(
+      title: 'Nhận hoàn tiền',
+      category: 'Ưu đãi',
+      time: '11:12',
+      amount: 75000,
+      isIncome: true,
+    ),
+    TransactionItem(
+      title: 'Tiền điện',
+      category: 'Hoá đơn',
+      time: '14:20',
+      amount: 680000,
+      isIncome: false,
+    ),
+    TransactionItem(
+      title: 'Cafe',
+      category: 'Ăn uống',
+      time: '16:45',
+      amount: 55000,
+      isIncome: false,
+    ),
+    TransactionItem(
+      title: 'Trợ cấp dự án',
+      category: 'Thu nhập',
+      time: '20:10',
+      amount: 2000000,
+      isIncome: true,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Giao dịch',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 24),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primaryBlue,
+        foregroundColor: Colors.white,
+        onPressed: () {},
+        child: const Icon(Icons.add),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+        children: [
+          TextField(
+            decoration: InputDecoration(
+              hintText: 'Tìm giao dịch...',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: AppColors.card,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const [
+              Chip(label: Text('Hôm nay')),
+              Chip(label: Text('7 ngày')),
+              Chip(label: Text('Tháng này')),
+              Chip(label: Text('Tất cả')),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const _DateHeader(date: 'Hôm nay'),
+          ..._items.map(
+            (item) => _TransactionTile(
+              title: item.title,
+              category: item.category,
+              time: item.time,
+              amountText:
+                  '${item.isIncome ? '+' : '-'}${formatVnd(item.amount)}',
+              isIncome: item.isIncome,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BillsLoansScreen extends StatelessWidget {
+  const BillsLoansScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Hoá đơn & Khoản vay',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 24),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: const [
+          _BillLoanCard(
+            title: 'Tiền nhà',
+            subtitle: 'Đến hạn: 25/05/2026',
+            amount: '8.000.000 ₫',
+            badge: 'Sắp đến hạn',
+            badgeColor: AppColors.warningOrange,
+            progress: 0.78,
+          ),
+          _BillLoanCard(
+            title: 'Vay mua xe',
+            subtitle: 'Kỳ 6/24',
+            amount: '2.500.000 ₫',
+            badge: 'Đang trả',
+            badgeColor: AppColors.primaryBlue,
+            progress: 0.25,
+          ),
+          _BillLoanCard(
+            title: 'Thẻ tín dụng',
+            subtitle: 'Đến hạn: 18/05/2026',
+            amount: '4.200.000 ₫',
+            badge: 'Quá hạn',
+            badgeColor: AppColors.expenseRed,
+            progress: 1,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _darkMode = false;
+  bool _notification = true;
+  bool _biometric = false;
+  String _currency = 'VND (₫)';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Cài đặt',
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 24),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.primaryBlue,
+                  child: Text(
+                    'TL',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Tuấn Lê',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'tuanlee101@gmail.com',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _SettingTileSwitch(
+            title: 'Chế độ tối',
+            value: _darkMode,
+            onChanged: (v) => setState(() => _darkMode = v),
+          ),
+          _SettingTile(
+            title: 'Đơn vị tiền tệ',
+            trailing: _currency,
+            onTap: () {
+              setState(() {
+                _currency = _currency == 'VND (₫)' ? 'USD (\$)' : 'VND (₫)';
+              });
+            },
+          ),
+          _SettingTileSwitch(
+            title: 'Thông báo',
+            value: _notification,
+            onChanged: (v) => setState(() => _notification = v),
+          ),
+          _SettingTileSwitch(
+            title: 'Bảo mật sinh trắc học',
+            value: _biometric,
+            onChanged: (v) => setState(() => _biometric = v),
+          ),
+          _SettingTile(
+            title: 'Sao lưu dữ liệu',
+            trailing: 'Thủ công',
+            onTap: () {},
+          ),
+          _SettingTile(title: 'Xuất dữ liệu', trailing: 'CSV', onTap: () {}),
+        ],
+      ),
+    );
+  }
+}
+
+String formatVnd(int amount) {
+  final value = amount.abs().toString();
+  final buffer = StringBuffer();
+
+  for (var i = 0; i < value.length; i++) {
+    final reversedIndex = value.length - i;
+    buffer.write(value[i]);
+    if (reversedIndex > 1 && reversedIndex % 3 == 1) {
+      buffer.write('.');
+    }
+  }
+
+  return '${amount < 0 ? '-' : ''}${buffer.toString()} ₫';
+}
+
+class _DateHeader extends StatelessWidget {
+  final String date;
+
+  const _DateHeader({required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        date,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textSecondary,
+        ),
+      ),
+    );
+  }
+}
+
+class _BillLoanCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String amount;
+  final String badge;
+  final Color badgeColor;
+  final double progress;
+
+  const _BillLoanCard({
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.badge,
+    required this.badgeColor,
+    required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badge,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: badgeColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            amount,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              minHeight: 8,
+              value: progress,
+              backgroundColor: AppColors.background,
+              color: badgeColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget {
+  final String title;
+  final String trailing;
+  final VoidCallback onTap;
+
+  const _SettingTile({
+    required this.title,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        trailing: Text(
+          trailing,
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingTileSwitch extends StatelessWidget {
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SettingTileSwitch({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: SwitchListTile(
+        value: value,
+        onChanged: onChanged,
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       ),
     );
   }
